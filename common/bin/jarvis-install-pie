@@ -8,8 +8,8 @@ case "${1:-}" in -h|--help) echo "usage: $me"; exit 0 ;; esac
 [ "$#" -eq 0 ] || { echo "usage: $me" >&2; exit 2; }
 
 # renovate: datasource=github-releases depName=php/pie
-PIE_VERSION="${PIE_VERSION:-1.6.0}"
-PIE_SHA256="${PIE_SHA256:-81041b276f4e23dfdfa6dc941e5745f9adec824a1bcf6141e226181ef43f519e}"
+PIE_VERSION="${PIE_VERSION:-1.6.1}"
+PIE_SHA256="${PIE_SHA256:-e99400532e25cd3b65cb7b6688df93c9296a689f01bb0a4471869a3cbbac83ba}"
 
 # _fetch <url> <dest> - download, bootstrapping curl + CA certs first if missing.
 _fetch() {
