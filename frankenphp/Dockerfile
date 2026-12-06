@@ -79,6 +79,7 @@ RUN set -f \
       imagick/imagick \
       phpredis/phpredis \
       apcu/apcu \
+ && rm -f /usr/local/bin/pecl \
  && jarvis-remove-build-deps
 ###< PHP EXTENSIONS
 

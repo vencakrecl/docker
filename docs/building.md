@@ -31,10 +31,9 @@ Each command is a standalone script named `jarvis-<command>`:
 | `jarvis-install-composer` | Composer (sha256-verified) |
 | `jarvis-install-pie` | PIE, the PHP extension installer |
 | `jarvis-install-castor` | Castor task runner (static binary) |
-| `jarvis-install-build-deps <pkgs...>` / `jarvis-remove-build-deps` | install the pecl/pie toolchain as a removable group, then drop what was added |
+| `jarvis-install-build-deps <pkgs...>` / `jarvis-remove-build-deps` | install the PHP extension build toolchain as a removable group, then drop what was added |
 | `jarvis-install-docker-ext <ext...>` | first choice for extensions bundled with PHP |
 | `jarvis-install-pie-ext <ext...>` | install + enable external PHP extensions via PIE |
-| `jarvis-install-pecl-ext <ext...>` | legacy fallback when PIE cannot provide the extension/version |
 | `jarvis-install-aws-cli` / `jarvis-install-gcloud` / `jarvis-install-azure-cli` | cloud CLI for the `dind` variants (Alpine only) |
 
 On Debian, `jarvis-install-runtime-deps` also accepts native
@@ -51,10 +50,20 @@ Production and dev Dockerfiles pass extension package names to PIE without versi
 pins, so PIE resolves compatible releases at build time. `igbinary/igbinary:@RC`
 allows release candidates because PIE currently has no compatible stable release.
 
-Prefer `jarvis-install-docker-ext` → `jarvis-install-pie-ext` →
-`jarvis-install-pecl-ext`. The current images use bundled PHP source and PIE only;
-keep PECL for unsupported external packages. A PIE package named `pecl/pcov` uses
-PIE, despite its namespace.
+Use `jarvis-install-docker-ext` for bundled extensions and
+`jarvis-install-pie-ext` for external extensions. The web images remove the PECL
+executable. The dev images install `pecl/pcov` through PIE.
+
+To install a PIE-compatible extension directly from Git, set
+`PIE_VCS_REPOSITORIES` to a space-separated list of repository URLs and pass
+the package name and version constraint to `jarvis-install-pie-ext`. Install
+Git along with the PIE build tools and extension-specific headers. The helper
+uses a temporary PIE directory when Git repositories are supplied.
+
+```sh
+PIE_VCS_REPOSITORIES=https://github.com:443/php-gnupg/php-gnupg.git \
+  jarvis-install-pie-ext php-gnupg/gnupg:dev-master
+```
 
 Pass configure flags as part of a quoted extension argument:
 
