@@ -120,26 +120,25 @@ See `docs/tags.md` for the authoritative scheme. Summary:
   dropped) + bash/libc6-compat; azure via pip into a `/opt/azure-cli` venv (`az` on
   PATH) from the hash-verified lockfile `dind/azure-cli-requirements.txt` (COPYed to
   `/usr/local/etc/`, `pip --require-hashes`), toolchain installed/removed as a build-deps group.
-Each installs + enables the extension(s); every arg is an extension name (multiple
-allowed):
+The PHP extension installers build or install and enable modules:
 
 - `jarvis-install-docker-ext` -> `docker-php-ext-install` for extensions bundled with PHP.
   A quoted argument such as `"gd --with-freetype --with-jpeg --with-webp"` runs
   `docker-php-ext-configure` first. Specs split on whitespace; flag values cannot
   contain spaces. Plain extension names retain their existing behaviour.
 - `jarvis-install-pie-ext` -> `pie install` for external extensions (`vendor/name`, optionally `vendor/name:version`)
-- `jarvis-install-pecl-ext` -> legacy fallback (`pecl install` + `docker-php-ext-enable`)
+  Set `PIE_VCS_REPOSITORIES` to a space-separated list of Git repository URLs
+  to build PIE-compatible packages directly from Git. Install Git as a build
+  dependency. The helper registers these repositories in a temporary PIE directory.
 
-Prefer installers in that order: bundled PHP source, then PIE, then PECL only when
-PIE cannot provide the required extension/version. Document any PECL fallback.
-The current production and dev Dockerfiles need no PECL installer calls. PIE
-packages under the `pecl/` namespace (such as `pecl/pcov`) still use PIE.
+Use the bundled installer for core extensions and PIE for external extensions.
+The web images remove the PECL executable. The dev images install
+`pecl/pcov` through PIE.
 
 Build/runtime deps ($PHPIZE_DEPS, `-dev` libs) are the caller's responsibility, as in
 the official php image docs.
 
 Pinning an extension version (the token is passed straight through):
-- pecl: `redis-6.1.0` (name-version). The enable step strips the version.
 - pie: `asgrim/example-pie-extension:2.0.8` (composer `vendor/name:constraint`).
 - docker: not possible - `docker-php-ext-install` builds extensions bundled in
   the PHP source, so their version tracks the base image; pin `PHP_VERSION` instead.
@@ -551,8 +550,7 @@ from nginx/apache to keep a tag's behaviour identical across OS. Not applied to 
   - The dev stages additionally install Composer, Castor, Xdebug, PCOV, and SPX.
     The WordPress example inherits all runtime extensions without reinstalling GD.
   - Downstream applications can add more extensions by deriving from an image and
-    using `jarvis-install-docker-ext`, then `jarvis-install-pie-ext`, with
-    `jarvis-install-pecl-ext` only as a fallback. Run installers as root, then
+    using `jarvis-install-docker-ext` or `jarvis-install-pie-ext`. Run installers as root, then
     restore `USER ${SERVER_USER}`.
 - **Document root (`SERVER_ROOT`, runtime-overridable):** all three web images
   expose `SERVER_ROOT` (default fpm-nginx/fpm-apache `/var/www/html`, frankenphp
@@ -612,7 +610,7 @@ and **spx** extensions. Not applied to `dind` (not a PHP image).
   PIE binary itself if absent). pcov has no native PIE package, so it uses PIE's `pecl/`
   bridge (`pecl/pcov`); xdebug and spx have native PIE packages.
 - **Per-distro packages via a `jarvis-detect-os` case.** The `RUN` sets two shell vars:
-  `build_deps` (removable) - `$PHPIZE_DEPS unzip libtool` (the pecl/pie toolchain) plus the headers
+  `build_deps` (removable) - `$PHPIZE_DEPS unzip libtool` (the PHP extension build toolchain) plus the headers
   xdebug/spx compile against (Alpine `linux-headers zlib-dev`, Debian `zlib1g-dev`) - and
   `runtime_deps` (kept) - `unzip`, so runtime `composer install` can extract packages
   (Debian's base ships none; Alpine's busybox `unzip` is limited). It then calls

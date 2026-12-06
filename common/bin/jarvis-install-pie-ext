@@ -1,13 +1,25 @@
 #!/bin/sh
 # Install + enable PHP extension(s) via PIE (composer-style vendor/ext names).
+# Set PIE_VCS_REPOSITORIES to a space-separated list of Git repository URLs.
 # Usage: jarvis-install-pie-ext <ext>...
-set -eu
+set -efu
 me="${0##*/}"
 
 case "${1:-}" in -h|--help) echo "usage: $me <ext>..."; exit 0 ;; esac
 [ "$#" -ge 1 ] || { echo "usage: $me <ext>..." >&2; exit 2; }
 
 command -v pie >/dev/null 2>&1 || jarvis-install-pie
+if [ -n "${PIE_VCS_REPOSITORIES:-}" ]; then
+    PIE_WORKING_DIRECTORY="$(mktemp -d)"
+    export PIE_WORKING_DIRECTORY
+    trap 'rm -rf "$PIE_WORKING_DIRECTORY"' EXIT
+    trap 'exit 1' HUP INT TERM
+
+    for repository in $PIE_VCS_REPOSITORIES; do
+        pie repository:add vcs "$repository"
+    done
+fi
+
 for ext in "$@"; do
     pie install "$ext"
 done
